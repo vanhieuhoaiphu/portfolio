@@ -21,6 +21,7 @@ The repo itself is public, so its code is also part of the pitch.
 | i18n | No i18n library: two dictionaries for UI strings + bilingual content files |
 | Content | Edited in `content/`, never inside components |
 | Deploy | Out of scope now; the static `out/` folder must work on Vercel or GitHub Pages later |
+| 3D | Three.js only as a Hero accent (low-poly desk scene), via `@react-three/fiber` + `@react-three/drei`; the rest of the site stays plain HTML |
 
 ## Out of scope
 
@@ -43,6 +44,11 @@ components/
   sections/Experience.tsx
   sections/Contact.tsx
   ProjectCard.tsx
+  hero3d/
+    HeroScene.tsx       <Canvas>, camera, lights, pointer parallax (client only)
+    DeskModel.tsx       desk, laptop, mug, plant, lamp built from primitives
+    CodeScreen.ts       canvas texture with typing code lines for the laptop screen
+    HeroVisual.tsx      decides 3D vs static fallback, lazy-loads HeroScene
 lib/
   i18n.ts               Lang type ("en" | "vi"), list of langs, t(text, lang) helper
 content/
@@ -84,6 +90,17 @@ One scrolling page per language, sections in this order, each with an `id` for t
 
 Header: section links (collapse to a menu on mobile), language switch that keeps the current section hash, theme toggle.
 
+## Hero 3D scene
+
+- **Scene**: a low-poly work desk: desk, laptop whose screen shows code lines being typed, coffee mug with a little steam, potted plant, desk lamp. Flat-shaded, soft colours that match the site theme (separate palette for dark and light).
+- **Models**: built in code from Three.js primitives, no downloaded `.glb` files, so there are no asset licences and the bundle stays small.
+- **Motion**: slow idle float, the camera eases a few degrees toward the pointer (parallax); on touch devices it reacts to scroll instead. No orbit controls, no zoom, so it never traps the page scroll.
+- **Layout**: desktop = text left, scene right; mobile = scene above the text with a smaller height.
+- **Loading**: `HeroScene` is loaded with `next/dynamic` and `ssr: false` after the page is interactive; the Hero text renders first and never waits for WebGL.
+- **Fallback**: a static image of the scene (`public/hero-desk.png`) is shown when WebGL is unavailable, when `prefers-reduced-motion: reduce` is set, or while the scene loads.
+- **Performance**: `dpr` capped at 1.5, `frameloop` paused when the Hero is off screen (IntersectionObserver), target 60 fps on a mid-range laptop.
+- **Accessibility**: the canvas is decorative (`aria-hidden`), all information stays in HTML text.
+
 ## Behaviour
 
 - Dark/light theme: follows the OS by default, the toggle saves the choice in `localStorage`; an inline script sets the class before paint to avoid a flash.
@@ -98,7 +115,8 @@ Header: section links (collapse to a menu on mobile), language switch that keeps
 - `npm run lint` exits 0.
 - `npm run typecheck` (`tsc --noEmit`) exits 0.
 - `npm run build` exits 0 and produces `out/en/index.html` and `out/vi/index.html`.
-- Browser checks (layout at mobile/desktop, language switch, theme toggle) go to the QA bot as a Playwright flow, per the team rules.
+- The 3D chunk is not part of the first-load JS of `/en` (checked in the build output).
+- Browser checks (layout at mobile/desktop, language switch, theme toggle, 3D canvas renders, static fallback with reduced motion) go to the QA bot as a Playwright flow, per the team rules.
 
 ## README
 
